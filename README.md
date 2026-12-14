@@ -32,6 +32,24 @@ python manage.py runserver
 
 Deschide http://127.0.0.1:8000/ și http://127.0.0.1:8000/admin/. Nu există conturi sau parole de administrator predefinite. Datele demo sunt fictive; comanda `seed_demo` nu suprascrie modificările existente.
 
+### Configurarea portabilă de pe acest calculator
+
+PostgreSQL portabil poate fi păstrat în `.local/pgsql`, cu datele în `.local/pgdata`. Directorul `.local/` este exclus din Git. Scriptul `scripts/setup_local.py` inițializează instanța numai dacă nu există deja, generează parole aleatoare, ascultă exclusiv pe `127.0.0.1`, creează baza, migrațiile, datele demo și un cont `admin`. Parola acestui cont este generată local în `.local-credentials.txt`, exclus din Git; contul existent nu este resetat la repornire. Utilizatorul PostgreSQL al aplicației are dreptul `CREATEDB` pentru testele locale, dar nu este superuser.
+
+După configurarea portabilă inițială, pornește din PowerShell:
+
+```powershell
+.\Start-Local.ps1
+```
+
+Scriptul folosește interpretul Python salvat local, repornește PostgreSQL dacă este necesar și pornește Django. Oprește Django cu `Ctrl+C`. PostgreSQL poate fi oprit separat cu:
+
+```powershell
+& .\.local\pgsql\bin\pg_ctl.exe stop -D .\.local\pgdata -m fast -w
+```
+
+Nu șterge `.local/pgdata`: acesta conține cărțile, articolele și comenzile locale. Configurarea portabilă și parolele nu sunt distribuite prin Git; pe alt calculator urmează instalarea standard de mai sus.
+
 ## Plăți și comenzi
 
 - Plata la ridicare creează o comandă neachitată. Din administrare, acțiunea «Confirmă încasarea la ridicare» înregistrează plata. Starea pregătirii/ridicării este separată.
