@@ -31,6 +31,10 @@ class Book(models.Model):
         return self.title
     def get_absolute_url(self):
         return reverse('book', args=[self.slug])
+    @property
+    def cover_asset(self):
+        covers = {'micul-print', 'o-camera-doar-a-ei', 'padurea-spanzuratilor', 'pride-and-prejudice'}
+        return f'covers/{self.slug}.svg' if self.slug in covers else ''
 
 class ArticleQuerySet(models.QuerySet):
     def public(self):

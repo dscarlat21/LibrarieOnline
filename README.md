@@ -91,6 +91,12 @@ python manage.py test
 Remove-Item Env:USE_SQLITE_FOR_TESTS
 ```
 
+## Aspect și coperți
+
+Interfața folosește o paletă bleumarin, alb și burgundy, cu tipografie serif pentru titluri și articole. Fonturile sunt locale; nu sunt încărcate servicii externe de fonturi. Stilurile generale sunt în `static/style.css`, iar cele pentru publicații în `static/publications.css`.
+
+Coperțile SVG din `static/covers/` sunt ilustrații demonstrative originale pentru cele patru cărți de exemplu, nu coperți comerciale ale unor ediții reale. Cărțile noi primesc o prezentare tipografică implicită. Înainte de vânzarea unor ediții reale, trebuie adăugate imaginile corespunzătoare acelor ediții.
+
 ## Git
 
 Remote: `https://github.com/dscarlat21/LibrarieOnline.git`, ramură `main`. `.gitignore` exclude `.env`, mediile Python, bazele locale și fișierele generate. Migrațiile și `.env.example` se păstrează în Git.

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">
+  <rect width="300" height="450" fill="#29483f"/><path d="M8 0v450" stroke="#19372e" stroke-width="5"/>
+  <rect x="23" y="23" width="254" height="404" stroke="#c2c3a5" stroke-opacity=".5" fill="none"/>
+  <text x="150" y="66" text-anchor="middle" fill="#e7e2c9" font-family="Georgia,serif" font-size="12" letter-spacing="2">VIRGINIA WOOLF</text>
+  <text x="150" y="116" text-anchor="middle" fill="#f3efd9" font-family="Georgia,serif" font-size="31">O cameră</text>
+  <text x="150" y="151" text-anchor="middle" fill="#f3efd9" font-family="Georgia,serif" font-size="31" font-style="italic">doar a ei</text>
+  <path d="M84 348V244a66 66 0 0 1 132 0v104Z" fill="#e5dfc6"/>
+  <path d="M103 348V247a47 47 0 0 1 94 0v101Z" fill="#9baa94"/>
+  <path d="M122 348V251a28 28 0 0 1 56 0v97Z" fill="#29483f"/>
+  <path d="M76 349h148M76 356h148M150 222v126M122 270h56M122 307h56" fill="none" stroke="#e5dfc6" stroke-width="1.4"/>
+  <text x="150" y="406" text-anchor="middle" fill="#e5dfc6" font-family="Georgia,serif" font-size="21" font-style="italic">îp.</text>
+</svg>

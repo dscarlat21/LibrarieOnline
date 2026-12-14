@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">
+  <rect width="300" height="450" fill="#713846"/><path d="M8 0v450" stroke="#542533" stroke-width="5"/>
+  <rect x="23" y="23" width="254" height="404" fill="none" stroke="#d8b8b2" stroke-opacity=".5"/>
+  <text x="150" y="65" text-anchor="middle" fill="#ead8c7" font-family="Georgia,serif" font-size="12" letter-spacing="2">LIVIU REBREANU</text>
+  <text x="150" y="121" text-anchor="middle" fill="#f6e8d7" font-family="Georgia,serif" font-size="32">PĂDUREA</text>
+  <text x="150" y="155" text-anchor="middle" fill="#f6e8d7" font-family="Georgia,serif" font-size="24">SPÂNZURAȚILOR</text>
+  <circle cx="196" cy="238" r="32" fill="#d5b29a"/>
+  <g stroke="#dec3b1" fill="none" stroke-width="1.3">
+    <path d="M58 377V224m0 63-19-20m19-8 18-21m-18 80-17-12m17 42 17-17M101 377V199m0 62-18-20m18-6 20-20m-20 92-24-20m24 52 21-20M148 377V230m0 53-18-18m18-10 18-13m-18 85-22-17m22 44 20-19M196 377V269m0 51-18-19m18-3 17-16m-17 73 18-18M242 377V218m0 55-20-20m20-5 16-14m-16 90-20-15m20 43 15-15"/>
+    <path d="M39 378h220" stroke-opacity=".5"/>
+  </g>
+  <text x="150" y="406" text-anchor="middle" fill="#ead8c7" font-family="Georgia,serif" font-size="21" font-style="italic">îp.</text>
+</svg>

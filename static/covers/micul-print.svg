@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">
+  <rect width="300" height="450" fill="#20334c"/><path d="M8 0v450" stroke="#0f2036" stroke-width="5"/>
+  <rect x="22" y="22" width="256" height="406" fill="none" stroke="#a49777" stroke-opacity=".6"/>
+  <text x="150" y="58" text-anchor="middle" fill="#e9ddc0" font-family="Georgia,serif" font-size="11" letter-spacing="1">ANTOINE DE SAINT-EXUPÉRY</text>
+  <text x="150" y="125" text-anchor="middle" fill="#f2ead8" font-family="Georgia,serif" font-size="43">Micul</text>
+  <text x="150" y="173" text-anchor="middle" fill="#f2ead8" font-family="Georgia,serif" font-size="52" font-style="italic">prinț</text>
+  <path d="M70 215v12m-6-6h12M237 180v10m-5-5h10M225 250v8m-4-4h8M56 305v8m-4-4h8M145 210v6m-3-3h6" stroke="#d5bc83" stroke-width="1"/>
+  <circle cx="154" cy="318" r="58" fill="#c6ac76"/><ellipse cx="154" cy="318" rx="99" ry="19" transform="rotate(-22 154 318)" fill="none" stroke="#d8c99e" stroke-width="1.2"/>
+  <path d="M141 266l5-12h13l6 12M147 251l2-11 8 1 4 9" fill="#f6eed9"/>
+  <path d="M151 260l-4 18m10-18 6 16" stroke="#f6eed9" stroke-width="2"/>
+  <path d="M159 250c14 0 21-7 29-2" stroke="#b26365" stroke-width="4" fill="none"/>
+  <text x="150" y="406" text-anchor="middle" fill="#e9ddc0" font-family="Georgia,serif" font-size="21" font-style="italic">îp.</text>
+</svg>

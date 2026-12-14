@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">
+  <rect width="300" height="450" fill="#ece7d9"/><path d="M8 0v450" stroke="#d5cdbb" stroke-width="5"/>
+  <rect x="23" y="23" width="254" height="404" fill="none" stroke="#7c8b7b"/>
+  <g fill="none" stroke="#7d8c7c" stroke-width="1.3">
+    <path d="M55 100c-1-25 16-40 40-47M55 82c-20-5-18-20-17-28 15 1 24 11 17 28Zm11-15c-6-20 6-30 14-34 7 11 4 25-14 34ZM74 61c4-17 18-19 29-17-3 14-14 21-29 17Z"/>
+    <path d="M245 350c1 25-16 40-40 47M245 368c20 5 18 20 17 28-15-1-24-11-17-28Zm-11 15c6 20-6 30-14 34-7-11-4-25 14-34Zm-8 6c-4 17-18 19-29 17 3-14 14-21 29-17Z"/>
+    <path d="M60 115v220M240 115v220" stroke-opacity=".45"/>
+  </g>
+  <text x="150" y="113" text-anchor="middle" fill="#2a3d4b" font-family="Georgia,serif" font-size="12" letter-spacing="3">JANE AUSTEN</text>
+  <text x="150" y="194" text-anchor="middle" fill="#2a3d4b" font-family="Georgia,serif" font-size="45">Pride</text>
+  <text x="150" y="235" text-anchor="middle" fill="#7d8c7c" font-family="Georgia,serif" font-size="28" font-style="italic">and</text>
+  <text x="150" y="281" text-anchor="middle" fill="#2a3d4b" font-family="Georgia,serif" font-size="40">Prejudice</text>
+  <path d="M115 315h70M135 322h30" stroke="#7d8c7c"/>
+  <text x="150" y="382" text-anchor="middle" fill="#2a3d4b" font-family="Georgia,serif" font-size="21" font-style="italic">îp.</text>
+</svg>
