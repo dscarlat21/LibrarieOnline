@@ -1,6 +1,6 @@
 # Între pagini — librărie online
 
-Aplicație Django 5.2 LTS și PostgreSQL pentru cărți, articole și comenzi cu ridicare din librărie. Interfață în română, responsive, administrare Django la `/admin/`.
+Aplicație Django 5.2 LTS și PostgreSQL pentru vânzarea de cărți cu livrare prin curier și publicarea de articole editoriale sau academice. Interfață în română, responsive, administrare Django la `/admin/`.
 
 ## Pornire locală pe Windows
 
@@ -52,14 +52,24 @@ Nu șterge `.local/pgdata`: acesta conține cărțile, articolele și comenzile 
 
 ## Plăți și comenzi
 
-- Plata la ridicare creează o comandă neachitată. Din administrare, acțiunea «Confirmă încasarea la ridicare» înregistrează plata. Starea pregătirii/ridicării este separată.
+- Rambursul la curier creează o comandă neachitată. După livrare și confirmarea încasării de la curier, acțiunea «Confirmă rambursul încasat pentru comenzile livrate» înregistrează plata din administrare. Starea expedierii este separată de starea plății.
 - Plata online este **un simulator local**, fără procesator extern, carduri sau bani reali. După comandă poți simula reușita ori refuzul. O plată simulată este marcată separat de o încasare reală.
 - Simulatorul este dezactivat automat când `DJANGO_DEBUG=false`. Poate fi oprit și cu `PAYMENT_SIMULATOR_ENABLED=false`.
-- Toate comenzile sunt pentru ridicare. Nu este implementată expedierea prin curier. Locația și programul trebuie stabilite înainte de lansare.
+- Comenzile solicită adresa completă de livrare în România: județ, localitate, adresă și cod poștal. Transportul are un tarif fix de test de **19,90 lei**, configurabil prin `SHIPPING_FEE_RON` în `.env`. Este afișat separat în coș și checkout și se salvează în comandă, astfel încât modificarea tarifului nu schimbă comenzile existente.
+- Stările comenzilor sunt «Nouă», «Pregătită pentru expediere», «Expediată» și «Livrată». Curierul și AWB-ul se completează manual în administrare și apar în pagina clientului. Nu există încă integrare cu API-ul unui curier sau generare automată de AWB; versiunea locală nu trimite colete reale.
+- Migrarea păstrează comenzile mai vechi fără să le inventeze o adresă sau o încasare. Metodele istorice indisponibile sunt marcate generic pentru actualizare și nu pot fi alese la checkout.
 - Stocul este rezervat prin scădere la plasarea comenzii, inclusiv pentru plățile simulate refuzate. Clientul poate reîncerca simularea. Nu există încă anulare/restocare automată sau expirarea rezervării; acestea trebuie adăugate înainte de lansare.
 - Prețul final se calculează pe server. Tranzacțiile și blocarea rândurilor PostgreSQL protejează stocurile; un token unic previne crearea dublă a aceleiași comenzi.
 - Detaliile comenzilor sunt accesibile clientului numai în sesiunea browserului care le-a creat. Nu există conturi de client sau emailuri automate în această etapă.
-- Textul articolelor este text simplu, cu paragrafe; HTML-ul introdus este afișat ca text, fără execuție.
+
+## Articole editoriale și academice
+
+- Secțiunea `/articole/` prezintă articole publicate, cu căutare după titlu, autori, rezumat și cuvinte-cheie, filtrare după tip și domeniu, plus paginare.
+- În administrare sunt disponibile: autori, afiliere, domeniu, introducere, rezumat, cuvinte-cheie, conținut, bibliografie, publicație originală, volum/număr/pagini, DOI și link către sursa originală.
+- Articolele academice necesită autori și rezumat la salvarea din administrare. DOI-ul este opțional și trebuie introdus fără prefixul `https://doi.org/`; introducerea unui DOI nu confirmă înregistrarea sau validitatea lui științifică.
+- Publicarea necesită bifarea «publicat» și o dată de publicare care nu este în viitor. Ciornele și materialele programate nu apar pe site și nu sunt accesibile prin URL direct.
+- Pagina articolului afișează metadatele, rezumatul, bibliografia și o referință bibliografică simplă, care poate fi copiată. Textele sunt afișate ca text cu paragrafe; HTML-ul introdus nu se execută.
+- Exemplul academic demonstrativ este marcat explicit ca exemplu de structură, fără rezultate de cercetare sau referințe inventate. Pentru materiale reale, adaugă propriul conținut și sursele corespunzătoare din administrare.
 
 ## Verificări
 

@@ -1,8 +1,11 @@
 import uuid
 from decimal import Decimal
-from django.core.validators import MinValueValidator
+from urllib.parse import quote
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, RegexValidator, URLValidator
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 class Category(models.Model):
     name = models.CharField('nume', max_length=100)
@@ -29,46 +32,108 @@ class Book(models.Model):
     def get_absolute_url(self):
         return reverse('book', args=[self.slug])
 
+class ArticleQuerySet(models.QuerySet):
+    def public(self):
+        return self.filter(published=True, publication_date__lte=timezone.localdate())
+
+
 class Article(models.Model):
+    class Kind(models.TextChoices):
+        EDITORIAL = 'editorial', 'Articol editorial'
+        ACADEMIC = 'academic', 'Articol academic'
+
     title = models.CharField('titlu', max_length=200)
     slug = models.SlugField(unique=True)
+    kind = models.CharField('tip articol', max_length=15, choices=Kind.choices, default=Kind.EDITORIAL)
+    authors = models.CharField('autori', max_length=350, blank=True)
+    affiliation = models.CharField('afiliere instituțională', max_length=350, blank=True)
+    subject = models.CharField('domeniu', max_length=120, blank=True)
     excerpt = models.CharField('introducere', max_length=350)
+    abstract = models.TextField('rezumat', blank=True)
+    keywords = models.CharField('cuvinte-cheie', max_length=350, blank=True, help_text='Separate prin virgulă.')
     body = models.TextField('conținut')
+    references = models.TextField('bibliografie / referințe', blank=True)
+    publication_title = models.CharField('revistă / publicație originală', max_length=250, blank=True)
+    citation_details = models.CharField('volum, număr, pagini', max_length=200, blank=True)
+    doi = models.CharField('DOI', max_length=255, blank=True,
+                           validators=[RegexValidator(r'^10\.\d{4,9}/[^\s<>\"]+$', 'Introdu un DOI de forma 10.1234/articol, fără prefixul https://doi.org/.')])
+    source_url = models.URLField('link către publicația originală', blank=True,
+                                validators=[URLValidator(schemes=['http', 'https'])])
+    publication_date = models.DateField('data publicării', default=timezone.localdate)
     published = models.BooleanField('publicat', default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+    objects = ArticleQuerySet.as_manager()
     class Meta:
-        ordering = ['-created_at']
+        ordering = ['-publication_date', '-created_at']
+        verbose_name = 'articol'
+        verbose_name_plural = 'articole'
     def __str__(self):
         return self.title
     def get_absolute_url(self):
         return reverse('article', args=[self.slug])
+    def clean(self):
+        super().clean()
+        if self.kind == self.Kind.ACADEMIC:
+            errors = {}
+            if not self.authors.strip():
+                errors['authors'] = 'Precizează autorii articolului academic.'
+            if not self.abstract.strip():
+                errors['abstract'] = 'Adaugă rezumatul articolului academic.'
+            if errors:
+                raise ValidationError(errors)
+    @property
+    def doi_url(self):
+        return f'https://doi.org/{quote(self.doi, safe="/")}' if self.doi else ''
+    @property
+    def citation(self):
+        parts = [self.authors, f'({self.publication_date.year}).', self.title + '.', self.publication_title, self.citation_details]
+        if self.doi:
+            parts.append(self.doi_url)
+        elif self.source_url:
+            parts.append(self.source_url)
+        return ' '.join(part for part in parts if part)
 
 class Order(models.Model):
     class Payment(models.TextChoices):
-        PICKUP = 'pickup', 'Plată la ridicare'
+        COD = 'cod', 'Ramburs la curier'
         TEST = 'test', 'Plată online — simulator local'
+        LEGACY = 'legacy', 'Metodă anterioară — necesită actualizare'
     class Status(models.TextChoices):
         PENDING = 'pending', 'Neachitată'
-        PAID = 'paid', 'Achitată la ridicare'
+        PAID = 'paid', 'Achitată'
         TEST_PAID = 'test_paid', 'Plată de test reușită'
     class Fulfillment(models.TextChoices):
         NEW = 'new', 'Nouă'
-        READY = 'ready', 'Pregătită pentru ridicare'
-        COLLECTED = 'collected', 'Ridicată'
+        READY = 'ready', 'Pregătită pentru expediere'
+        SHIPPED = 'shipped', 'Expediată'
+        DELIVERED = 'delivered', 'Livrată'
+        ARCHIVED = 'archived', 'Încheiată — versiune anterioară'
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField('nume', max_length=150)
     email = models.EmailField()
     phone = models.CharField('telefon', max_length=30)
+    county = models.CharField('județ / București', max_length=80, blank=True)
+    city = models.CharField('localitate', max_length=100, blank=True)
+    address = models.CharField('adresă de livrare', max_length=250, blank=True)
+    postal_code = models.CharField('cod poștal', max_length=6, blank=True,
+                                   validators=[RegexValidator(r'^\d{6}$', 'Codul poștal trebuie să conțină 6 cifre.')])
+    courier = models.CharField('curier', max_length=100, blank=True)
+    tracking_number = models.CharField('număr AWB', max_length=100, blank=True)
     payment_method = models.CharField('metodă plată', max_length=10, choices=Payment.choices)
     payment_status = models.CharField('stare plată', max_length=15, choices=Status.choices, default=Status.PENDING)
     fulfillment_status = models.CharField('stare comandă', max_length=15, choices=Fulfillment.choices, default=Fulfillment.NEW)
     total = models.DecimalField('total', max_digits=12, decimal_places=2)
+    shipping_cost = models.DecimalField('transport', max_digits=9, decimal_places=2, default=Decimal('0.00'), validators=[MinValueValidator(Decimal('0.00'))])
     checkout_token = models.UUIDField(unique=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         ordering = ['-created_at']
+        constraints = [models.CheckConstraint(condition=models.Q(shipping_cost__gte=0) & models.Q(total__gte=models.F('shipping_cost')), name='order_valid_shipping_total')]
     def __str__(self):
         return str(self.pk)[:8]
+    @property
+    def subtotal(self):
+        return self.total - self.shipping_cost
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items')

@@ -1,1 +1,21 @@
-{% extends 'base.html' %}{% block title %}{{ article.title }} · Între pagini{% endblock %}{% block content %}<article class="reading"><a href="{% url 'articles' %}">Înapoi la jurnal</a><p class="eyebrow">{{ article.created_at|date:'d F Y' }}</p><h1>{{ article.title }}</h1><p class="intro">{{ article.excerpt }}</p><div class="prose">{{ article.body|linebreaks }}</div></article>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ article.title }} · Între pagini{% endblock %}
+{% block extra_head %}<meta name="description" content="{{ article.excerpt }}">{% endblock %}
+{% block content %}
+<article class="reading publication-detail">
+  <a href="{% url 'articles' %}">Înapoi la articole</a>
+  <div class="publication-labels"><span class="article-kind {% if article.kind == 'academic' %}academic{% endif %}">{{ article.get_kind_display }}</span>{% if article.subject %}<span class="muted">{{ article.subject }}</span>{% endif %}</div>
+  <h1>{{ article.title }}</h1>
+  {% if article.authors %}<p class="article-authors">{{ article.authors }}</p>{% endif %}
+  {% if article.affiliation %}<p class="muted">{{ article.affiliation }}</p>{% endif %}
+  <p class="publication-date">Publicat la <time datetime="{{ article.publication_date|date:'Y-m-d' }}">{{ article.publication_date|date:'d F Y' }}</time></p>
+  {% if article.publication_title %}<p class="publication-source">Publicație originală: <strong>{{ article.publication_title }}</strong>{% if article.citation_details %} · {{ article.citation_details }}{% endif %}</p>{% endif %}
+  {% if article.doi or article.source_url %}<div class="source-links">{% if article.doi %}<a href="{{ article.doi_url }}" rel="noopener noreferrer">DOI: {{ article.doi }}</a>{% endif %}{% if article.source_url %}<a href="{{ article.source_url }}" rel="noopener noreferrer">Publicația originală</a>{% endif %}</div>{% endif %}
+  <p class="intro">{{ article.excerpt }}</p>
+  {% if article.abstract %}<section class="abstract-box" aria-labelledby="abstract-title"><h2 id="abstract-title">Rezumat</h2>{{ article.abstract|linebreaks }}</section>{% endif %}
+  {% if article.keywords %}<p class="keywords"><strong>Cuvinte-cheie:</strong> {{ article.keywords }}</p>{% endif %}
+  <div class="prose article-body">{{ article.body|linebreaks }}</div>
+  {% if article.references %}<section class="references" aria-labelledby="references-title"><h2 id="references-title">Bibliografie și referințe</h2><div class="prose">{{ article.references|linebreaks }}</div></section>{% endif %}
+  {% if article.authors %}<section class="citation-box" aria-labelledby="citation-title"><h2 id="citation-title">Referință bibliografică</h2><p>{{ article.citation }}</p></section>{% endif %}
+</article>
+{% endblock %}

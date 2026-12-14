@@ -2,6 +2,7 @@ import uuid
 from decimal import Decimal
 from django.conf import settings
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404
@@ -16,7 +17,7 @@ def cart_rows(request):
     return [{'book': b, 'quantity': cart[str(b.pk)], 'subtotal': b.price * cart[str(b.pk)]} for b in books]
 
 def home(request):
-    return render(request, 'store/home.html', {'books': Book.objects.filter(active=True)[:4], 'articles': Article.objects.filter(published=True)[:3]})
+    return render(request, 'store/home.html', {'books': Book.objects.filter(active=True)[:4], 'articles': Article.objects.public()[:3]})
 
 def catalog(request):
     books = Book.objects.filter(active=True).select_related('category')
@@ -34,10 +35,22 @@ def book(request, slug):
     return render(request, 'store/book.html', {'book': get_object_or_404(Book, slug=slug, active=True)})
 
 def articles(request):
-    return render(request, 'store/articles.html', {'articles': Article.objects.filter(published=True)})
+    publications = Article.objects.public()
+    query = request.GET.get('q', '').strip()
+    kind = request.GET.get('kind', '')
+    subject = request.GET.get('subject', '')
+    subjects = Article.objects.public().exclude(subject='').order_by('subject').values_list('subject', flat=True).distinct()
+    if query:
+        publications = publications.filter(Q(title__icontains=query) | Q(authors__icontains=query) | Q(excerpt__icontains=query) | Q(abstract__icontains=query) | Q(keywords__icontains=query))
+    if kind in Article.Kind.values:
+        publications = publications.filter(kind=kind)
+    if subject:
+        publications = publications.filter(subject=subject)
+    page = Paginator(publications, 9).get_page(request.GET.get('page'))
+    return render(request, 'store/articles.html', {'articles': page, 'page_obj': page, 'query': query, 'selected_kind': kind, 'selected_subject': subject, 'subjects': subjects, 'kinds': Article.Kind.choices})
 
 def article(request, slug):
-    return render(request, 'store/article.html', {'article': get_object_or_404(Article, slug=slug, published=True)})
+    return render(request, 'store/article.html', {'article': get_object_or_404(Article.objects.public(), slug=slug)})
 
 @require_POST
 def cart_update(request, pk):
@@ -66,7 +79,13 @@ def cart_update(request, pk):
 
 def cart(request):
     rows = cart_rows(request)
-    return render(request, 'store/cart.html', {'rows': rows, 'total': sum((r['subtotal'] for r in rows), Decimal('0'))})
+    return render(request, 'store/cart.html', cart_totals(rows))
+
+
+def cart_totals(rows):
+    subtotal = sum((r['subtotal'] for r in rows), Decimal('0.00'))
+    shipping_cost = settings.SHIPPING_FEE_RON if rows else Decimal('0.00')
+    return {'rows': rows, 'subtotal': subtotal, 'shipping_cost': shipping_cost, 'total': subtotal + shipping_cost}
 
 def checkout(request):
     rows = cart_rows(request)
@@ -97,7 +116,11 @@ def checkout(request):
                         if not b.active or quantity < 1 or quantity > min(b.stock, 99):
                             raise ValueError(f'Stoc insuficient pentru „{b.title}”. Actualizează coșul.')
                         total += b.price * quantity
-                    order = Order.objects.create(name=form.cleaned_data['name'], email=form.cleaned_data['email'], phone=form.cleaned_data['phone'], payment_method=form.cleaned_data['payment_method'], checkout_token=token, total=total)
+                    order = Order.objects.create(
+                        name=form.cleaned_data['name'], email=form.cleaned_data['email'], phone=form.cleaned_data['phone'],
+                        county=form.cleaned_data['county'], city=form.cleaned_data['city'], address=form.cleaned_data['address'],
+                        postal_code=form.cleaned_data['postal_code'], payment_method=form.cleaned_data['payment_method'],
+                        checkout_token=token, shipping_cost=settings.SHIPPING_FEE_RON, total=total + settings.SHIPPING_FEE_RON)
                     for b in locked:
                         quantity = cart_data[str(b.pk)]
                         OrderItem.objects.create(order=order, book=b, title=b.title, unit_price=b.price, quantity=quantity)
@@ -111,7 +134,7 @@ def checkout(request):
                 return redirect('order', pk=order.pk)
             except ValueError as exc:
                 form.add_error(None, str(exc))
-    return render(request, 'store/checkout.html', {'form': form, 'rows': rows, 'total': sum((r['subtotal'] for r in rows), Decimal('0'))})
+    return render(request, 'store/checkout.html', {'form': form, **cart_totals(rows)})
 
 def owned_order(request, pk):
     if str(pk) not in request.session.get('orders', []):

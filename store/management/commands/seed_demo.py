@@ -19,5 +19,17 @@ class Command(BaseCommand):
             ('De ce revenim la cărțile preferate', 'carti-preferate', 'Aceeași poveste ne poate spune altceva de fiecare dată când o redeschidem.', 'La prima lectură urmărim întâmplările. La a doua, descoperim detalii pe care graba le-a ascuns.\n\nÎntre două lecturi ne schimbăm și noi. O replică, o alegere sau o tăcere capătă altă greutate.\n\nRecitirea nu este un pas înapoi. Este o nouă conversație cu o poveste cunoscută.'),
             ('Un raft pentru curiozitățile tale', 'raft-pentru-curiozitati', 'Cum alegi următoarea carte când vrei să descoperi ceva nou.', 'Pornește de la o întrebare, nu de la o listă. Ce ai vrea să înțelegi mai bine?\n\nÎncearcă un autor pe care nu l-ai citit sau un gen pe care îl ocolești de obicei. Citește câteva pagini înainte să alegi.\n\nLasă loc surprizelor. Uneori, cartea de care ai nevoie este cea pe care nu o căutai.'),
         ]:
-            Article.objects.get_or_create(slug=slug, defaults={'title': title, 'excerpt': excerpt, 'body': body, 'published': True})
+            Article.objects.get_or_create(slug=slug, defaults={'title': title, 'excerpt': excerpt, 'body': body, 'published': True, 'authors': 'Echipa editorială', 'subject': 'Cultură și lectură'})
+        Article.objects.get_or_create(slug='lectura-digitala-exemplu-academic', defaults={
+            'title': 'Lectura digitală: repere pentru un articol academic (exemplu)',
+            'kind': Article.Kind.ACADEMIC,
+            'authors': 'Autor demonstrativ',
+            'subject': 'Științele educației',
+            'excerpt': 'Un exemplu de structură pentru publicarea unui articol academic: rezumat, cuvinte-cheie, conținut și referințe bibliografice.',
+            'abstract': 'Acest material demonstrativ prezintă câmpurile disponibile pentru un articol academic. Nu reprezintă un studiu publicat sau evaluat științific și nu raportează rezultate de cercetare. Textul și metadatele se înlocuiesc înainte de publicarea unui material real.',
+            'keywords': 'lectură digitală, educație, structură academică',
+            'body': 'Introducere\nPrezintă tema, contextul și întrebarea de cercetare.\n\nMetodologie\nDescrie abordarea, datele și limitele cercetării, dacă articolul prezintă un studiu.\n\nAnaliză și discuții\nExpune argumentele sau rezultatele, cu trimiteri la sursele utilizate.\n\nConcluzii\nSintetizează contribuția articolului și direcțiile de cercetare viitoare.\n\nAcesta este un exemplu de prezentare, fără date de cercetare sau referințe inventate.',
+            'references': 'Bibliografia se completează cu sursele utilizate în articolul final. DOI-ul și linkul publicației originale se adaugă numai dacă există.',
+            'published': True,
+        })
         self.stdout.write(self.style.SUCCESS('Date demo adaugate. Preturile si stocurile sunt fictive.'))

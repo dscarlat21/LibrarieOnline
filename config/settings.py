@@ -1,5 +1,7 @@
 import os
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -30,6 +32,13 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 PAYMENT_SIMULATOR_ENABLED = DEBUG and os.getenv('PAYMENT_SIMULATOR_ENABLED', 'true').lower() == 'true'
+try:
+    SHIPPING_FEE_RON = Decimal(os.getenv('SHIPPING_FEE_RON', '19.90'))
+    if not SHIPPING_FEE_RON.is_finite() or SHIPPING_FEE_RON < 0 or SHIPPING_FEE_RON.as_tuple().exponent < -2:
+        raise ValueError
+    SHIPPING_FEE_RON = SHIPPING_FEE_RON.quantize(Decimal('0.01'))
+except (InvalidOperation, ValueError):
+    raise ImproperlyConfigured('SHIPPING_FEE_RON trebuie să fie o sumă nenegativă cu maximum două zecimale.')
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 if not DEBUG:

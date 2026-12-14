@@ -12,9 +12,9 @@ class StoreTests(TestCase):
     def add(self, quantity=1):
         return self.client.post(reverse('cart_update', args=[self.book.pk]), {'action': 'add', 'quantity': quantity})
 
-    def checkout_data(self, method='pickup'):
+    def checkout_data(self, method='cod'):
         self.client.get(reverse('checkout'))
-        return {'name': 'Cititor Test', 'email': 'test@example.com', 'phone': '0712345678', 'payment_method': method, 'checkout_token': self.client.session['checkout_token']}
+        return {'name': 'Cititor Test', 'email': 'test@example.com', 'phone': '0712345678', 'county': 'Cluj', 'city': 'Cluj-Napoca', 'address': 'Strada Exemplu 10, ap. 2', 'postal_code': '400001', 'payment_method': method, 'checkout_token': self.client.session['checkout_token']}
 
     def test_public_pages_render(self):
         article = Article.objects.create(title='Jurnal', slug='jurnal', excerpt='Text', body='Text', published=True)
@@ -37,12 +37,17 @@ class StoreTests(TestCase):
         self.client.post(reverse('cart_update', args=[self.book.pk]), {'quantity': 0})
         self.assertEqual(self.client.session['cart'], {})
 
-    def test_pickup_order_and_price_from_database(self):
+    @override_settings(SHIPPING_FEE_RON=Decimal('19.90'))
+    def test_cod_order_and_price_from_database(self):
         self.add(2)
-        response = self.client.post(reverse('checkout'), {**self.checkout_data(), 'total': '0.01'})
+        response = self.client.post(reverse('checkout'), {**self.checkout_data(), 'total': '0.01', 'shipping_cost': '0.00'})
         order = Order.objects.get()
         self.assertRedirects(response, reverse('order', args=[order.pk]))
-        self.assertEqual(order.total, Decimal('51.00'))
+        self.assertEqual(order.total, Decimal('70.90'))
+        self.assertEqual(order.subtotal, Decimal('51.00'))
+        self.assertEqual(order.shipping_cost, Decimal('19.90'))
+        self.assertEqual(order.city, 'Cluj-Napoca')
+        self.assertEqual(order.address, 'Strada Exemplu 10, ap. 2')
         self.assertEqual(order.payment_status, 'pending')
         self.book.refresh_from_db()
         self.assertEqual(self.book.stock, 1)
@@ -106,7 +111,7 @@ class StoreTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Order.objects.count(), 0)
 
-    def test_pickup_cannot_be_paid_by_simulator(self):
+    def test_cod_cannot_be_paid_by_simulator(self):
         self.add()
         self.client.post(reverse('checkout'), self.checkout_data())
         order = Order.objects.get()
@@ -130,6 +135,64 @@ class StoreTests(TestCase):
         self.client.post(reverse('cart_update', args=[self.book.pk]), {'quantity': 0})
         self.assertEqual(self.client.session['cart'], {})
 
+    def test_delivery_address_is_required(self):
+        self.add()
+        data = self.checkout_data()
+        for field in ['county', 'city', 'address', 'postal_code']:
+            with self.subTest(field=field):
+                response = self.client.post(reverse('checkout'), {**data, field: ''})
+                self.assertIn(field, response.context['form'].errors)
+                self.assertFalse(Order.objects.exists())
+
+    def test_invalid_postal_code_is_rejected(self):
+        self.add()
+        response = self.client.post(reverse('checkout'), {**self.checkout_data(), 'postal_code': '40000x'})
+        self.assertIn('postal_code', response.context['form'].errors)
+        self.assertFalse(Order.objects.exists())
+
+    def test_pickup_is_not_available_for_new_orders(self):
+        self.add()
+        response = self.client.post(reverse('checkout'), self.checkout_data('pickup'))
+        self.assertIn('payment_method', response.context['form'].errors)
+        self.assertFalse(Order.objects.exists())
+
+    @override_settings(SHIPPING_FEE_RON=Decimal('19.90'))
+    def test_cart_totals_and_order_shipping_snapshot(self):
+        self.assertEqual(self.client.get(reverse('cart')).context['total'], Decimal('0'))
+        self.add()
+        response = self.client.get(reverse('cart'))
+        self.assertEqual(response.context['subtotal'], Decimal('25.50'))
+        self.assertEqual(response.context['shipping_cost'], Decimal('19.90'))
+        self.assertEqual(response.context['total'], Decimal('45.40'))
+        self.client.post(reverse('checkout'), self.checkout_data())
+        order = Order.objects.get()
+        with override_settings(SHIPPING_FEE_RON=Decimal('29.90')):
+            response = self.client.get(reverse('order', args=[order.pk]))
+            self.assertEqual(response.context['order'].shipping_cost, Decimal('19.90'))
+
+    def test_cod_confirmation_applies_only_to_delivered_cod_orders(self):
+        from django.contrib.auth import get_user_model
+        admin = get_user_model().objects.create_superuser(username='admin', email='admin@example.com', password=None)
+        self.add()
+        self.client.post(reverse('checkout'), self.checkout_data())
+        cod = Order.objects.get()
+        self.client.force_login(admin)
+        data = {'action': 'confirm_cod_payment', '_selected_action': str(cod.pk), 'index': 0}
+        self.client.post('/admin/store/order/', data)
+        cod.refresh_from_db()
+        self.assertEqual(cod.payment_status, 'pending')
+        cod.fulfillment_status = Order.Fulfillment.DELIVERED
+        cod.save(update_fields=['fulfillment_status'])
+        self.client.post('/admin/store/order/', data)
+        cod.refresh_from_db()
+        self.assertEqual(cod.payment_status, 'paid')
+        cod.payment_method = Order.Payment.TEST
+        cod.payment_status = Order.Status.PENDING
+        cod.save(update_fields=['payment_method', 'payment_status'])
+        self.client.post('/admin/store/order/', data)
+        cod.refresh_from_db()
+        self.assertEqual(cod.payment_status, 'pending')
+
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
@@ -147,7 +210,7 @@ class ConcurrentStockTests(TransactionTestCase):
         for client in clients:
             client.post(reverse('cart_update', args=[book.pk]), {'action': 'add', 'quantity': 1})
             client.get(reverse('checkout'))
-            payloads.append({'name': 'Client', 'email': 'test@example.com', 'phone': '0712345678', 'payment_method': 'pickup', 'checkout_token': client.session['checkout_token']})
+            payloads.append({'name': 'Client', 'email': 'test@example.com', 'phone': '0712345678', 'county': 'Cluj', 'city': 'Cluj-Napoca', 'address': 'Strada Test 1', 'postal_code': '400001', 'payment_method': 'cod', 'checkout_token': client.session['checkout_token']})
         barrier = Barrier(2)
         def place(index):
             try:
