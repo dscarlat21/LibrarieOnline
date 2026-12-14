@@ -20,4 +20,4 @@ class Command(BaseCommand):
             ('Un raft pentru curiozitățile tale', 'raft-pentru-curiozitati', 'Cum alegi următoarea carte când vrei să descoperi ceva nou.', 'Pornește de la o întrebare, nu de la o listă. Ce ai vrea să înțelegi mai bine?\n\nÎncearcă un autor pe care nu l-ai citit sau un gen pe care îl ocolești de obicei. Citește câteva pagini înainte să alegi.\n\nLasă loc surprizelor. Uneori, cartea de care ai nevoie este cea pe care nu o căutai.'),
         ]:
             Article.objects.get_or_create(slug=slug, defaults={'title': title, 'excerpt': excerpt, 'body': body, 'published': True})
-        self.stdout.write(self.style.SUCCESS('Conținut demo adăugat. Prețurile și stocurile sunt fictive.'))
+        self.stdout.write(self.style.SUCCESS('Date demo adaugate. Preturile si stocurile sunt fictive.'))
