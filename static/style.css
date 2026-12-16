@@ -9,6 +9,7 @@
   --sans: 'Segoe UI', Arial, sans-serif;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.65 var(--sans); }
 a { color: inherit; text-underline-offset: 5px; }
 button, input, select { font: inherit; }
