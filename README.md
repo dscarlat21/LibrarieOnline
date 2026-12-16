@@ -53,6 +53,7 @@ Nu șterge `.local/pgdata`: acesta conține cărțile, articolele și comenzile 
 ## Plăți și comenzi
 
 - Cantitățile din coș se salvează automat după o scurtă pauză de tastare, cu recalcularea totalului și actualizarea numărului de cărți din antet, fără reîncărcarea paginii. Modificările sunt trimise pe rând; continuarea comenzii așteaptă salvarea lor. La erori se oferă reîncercare, iar fără JavaScript rămâne disponibil butonul de actualizare manuală.
+- Coșul include coperți, controale de cantitate «− / +» limitate de stoc, rezumat separat al costurilor și «Anulează eliminarea» pentru ultimul titlu eliminat, inclusiv dintr-un coș gol. Restabilirea cantității este verificată din nou pe server, în funcție de disponibilitate. Rezumatul rămâne vizibil lateral pe desktop și se așază sub cărți pe telefon.
 - Rambursul la curier creează o comandă neachitată. După livrare și confirmarea încasării de la curier, acțiunea «Confirmă rambursul încasat pentru comenzile livrate» înregistrează plata din administrare. Starea expedierii este separată de starea plății.
 - Plata online este **un simulator local**, fără procesator extern, carduri sau bani reali. După comandă poți simula reușita ori refuzul. O plată simulată este marcată separat de o încasare reală.
 - Simulatorul este dezactivat automat când `DJANGO_DEBUG=false`. Poate fi oprit și cu `PAYMENT_SIMULATOR_ENABLED=false`.

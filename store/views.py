@@ -14,7 +14,7 @@ from .models import Article, Book, Category, Order, OrderItem
 def cart_rows(request):
     cart = request.session.get('cart', {})
     books = Book.objects.filter(pk__in=cart)
-    return [{'book': b, 'quantity': cart[str(b.pk)], 'subtotal': b.price * cart[str(b.pk)]} for b in books]
+    return [{'book': b, 'quantity': cart[str(b.pk)], 'subtotal': b.price * cart[str(b.pk)], 'max_quantity': min(b.stock, 99) if b.active else 0} for b in books]
 
 def home(request):
     return render(request, 'store/home.html', {'books': Book.objects.filter(active=True)[:4], 'articles': Article.objects.public()[:3]})
@@ -85,7 +85,7 @@ def cart(request):
 def cart_totals(rows):
     subtotal = sum((r['subtotal'] for r in rows), Decimal('0.00'))
     shipping_cost = settings.SHIPPING_FEE_RON if rows else Decimal('0.00')
-    return {'rows': rows, 'subtotal': subtotal, 'shipping_cost': shipping_cost, 'total': subtotal + shipping_cost}
+    return {'rows': rows, 'item_count': sum(r['quantity'] for r in rows), 'subtotal': subtotal, 'shipping_cost': shipping_cost, 'total': subtotal + shipping_cost}
 
 def checkout(request):
     rows = cart_rows(request)

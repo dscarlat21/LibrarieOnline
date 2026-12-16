@@ -1,22 +1,36 @@
 {% extends 'base.html' %}{% load static %}
-{% block extra_head %}<script src="{% static 'cart.js' %}?v=2" defer></script>{% endblock %}
+{% block title %}Coșul tău · Între pagini{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'cart.css' %}?v=2"><script src="{% static 'cart.js' %}?v=4" defer></script>{% endblock %}
 {% block content %}
-<section><p class="eyebrow">ALEGERILE TALE</p><h1>Coșul de lectură</h1>
-<p id="cart-status" class="muted" role="status" aria-live="polite" hidden></p>
-<button id="cart-retry" class="small-button" type="button" hidden>Reîncearcă actualizarea</button>
-<div id="cart-content">
-{% for row in rows %}
-<div class="cart-row">
-  <div><h3><a href="{{ row.book.get_absolute_url }}">{{ row.book.title }}</a></h3><p>{{ row.book.author }} · {{ row.book.price }} lei / exemplar</p>{% if not row.book.active %}<p class="errorlist">Cartea nu mai este disponibilă. Elimin-o din coș pentru a continua.</p>{% endif %}</div>
-  <form method="post" action="{% url 'cart_update' row.book.pk %}" data-cart-form data-book-id="{{ row.book.pk }}">
-    {% csrf_token %}<label for="quantity-{{ row.book.pk }}">Cantitate<input id="quantity-{{ row.book.pk }}" type="number" name="quantity" min="0" max="99" value="{{ row.quantity }}" required></label>
-    <noscript><button class="small-button">Actualizează</button></noscript>
-  </form>
-  <strong>{{ row.subtotal }} lei</strong>
-  <form method="post" action="{% url 'cart_update' row.book.pk %}" data-cart-form data-book-id="{{ row.book.pk }}">{% csrf_token %}<input type="hidden" name="quantity" value="0"><button class="text-button">Elimină</button></form>
-</div>
-{% empty %}<p>Coșul este gol. O poveste nouă te așteaptă pe raft.</p><a class="button" href="{% url 'catalog' %}">Descoperă cărțile</a>{% endfor %}
-{% if rows %}<div class="cart-total"><dl class="cost-breakdown"><div><dt>Subtotal cărți</dt><dd>{{ subtotal }} lei</dd></div><div><dt>Livrare prin curier</dt><dd>{{ shipping_cost }} lei</dd></div></dl><h2>Total: {{ total }} lei</h2><p>Livrare în România · Plată online sau ramburs la curier</p><a class="button" data-cart-checkout href="{% url 'checkout' %}">Continuă comanda</a></div>{% endif %}
-</div>
+<section class="cart-page">
+  <a class="back-link" href="{% url 'catalog' %}">Continuă cumpărăturile</a>
+  <div class="cart-page-heading"><div><p class="eyebrow">APROAPE DE URMĂTOAREA LECTURĂ</p><h1>Coșul tău</h1></div><ol class="cart-steps" aria-label="Pașii comenzii"><li aria-current="step">Coș</li><li>Livrare și plată</li><li>Confirmare</li></ol></div>
+  <div class="cart-feedback"><p id="cart-status" role="status" aria-live="polite" hidden></p><button id="cart-retry" class="small-button" type="button" hidden>Reîncearcă salvarea</button></div>
+  <div id="cart-undo" class="cart-undo" role="status" hidden><span id="cart-undo-label"></span><button type="button" id="cart-undo-button">Anulează eliminarea</button></div>
+  <div id="cart-content">
+  {% if rows %}
+  <div class="cart-layout">
+    <div class="cart-products"><p class="cart-list-caption">{{ item_count }} {{ item_count|pluralize:'carte,cărți' }} în coș</p>
+    {% for row in rows %}
+      <article class="cart-item">
+        <a class="cart-cover" href="{{ row.book.get_absolute_url }}" tabindex="-1" aria-hidden="true">{% include 'store/_cover.html' with book=row.book %}</a>
+        <div class="cart-item-info"><h2><a href="{{ row.book.get_absolute_url }}">{{ row.book.title }}</a></h2><p class="cart-item-author">{{ row.book.author }}</p><p class="cart-unit-price">{{ row.book.price }} lei / exemplar</p>
+          {% if not row.book.active or not row.book.stock %}<p class="cart-stock-error">Indisponibilă momentan. Elimină cartea pentru a continua.</p>{% elif row.quantity > row.book.stock %}<p class="cart-stock-error">Mai sunt disponibile {{ row.book.stock }} exemplare. Redu cantitatea pentru a continua.</p>{% else %}<p class="cart-stock">În stoc</p>{% endif %}
+          <form method="post" action="{% url 'cart_update' row.book.pk %}" data-cart-form data-book-id="{{ row.book.pk }}" data-book-title="{{ row.book.title }}" data-saved-quantity="{{ row.quantity }}">{% csrf_token %}<input type="hidden" name="quantity" value="0"><button class="cart-remove" type="submit" aria-label="Elimină {{ row.book.title }} din coș"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>Elimină</button></form>
+        </div>
+        <div class="cart-item-controls"><form class="cart-quantity-form" method="post" action="{% url 'cart_update' row.book.pk %}" data-cart-form data-book-id="{{ row.book.pk }}" data-book-title="{{ row.book.title }}" data-saved-quantity="{{ row.quantity }}">
+          {% csrf_token %}<label for="quantity-{{ row.book.pk }}">Cantitate</label><div class="quantity-stepper"><button id="quantity-minus-{{ row.book.pk }}" type="button" data-quantity-step="-1" aria-label="Scade cantitatea pentru {{ row.book.title }}" hidden>−</button><input id="quantity-{{ row.book.pk }}" aria-label="Cantitate pentru {{ row.book.title }}" type="number" name="quantity" min="0" max="{{ row.max_quantity }}" step="1" inputmode="numeric" value="{{ row.quantity }}" required><button id="quantity-plus-{{ row.book.pk }}" type="button" data-quantity-step="1" aria-label="Crește cantitatea pentru {{ row.book.title }}" hidden>+</button></div>
+          <noscript><button class="small-button">Actualizează</button></noscript>
+        </form><div class="cart-line-total"><span>Total carte</span><strong>{{ row.subtotal }} lei</strong></div></div>
+      </article>
+    {% endfor %}
+    <p class="cart-browse"><a href="{% url 'catalog' %}">Mai descoperă câteva cărți</a></p>
+    </div>
+    <aside class="cart-summary" aria-labelledby="cart-summary-title"><h2 id="cart-summary-title">Sumarul comenzii</h2><dl class="cost-breakdown"><div><dt>Cărți ({{ item_count }})</dt><dd>{{ subtotal }} lei</dd></div><div><dt>Livrare prin curier</dt><dd>{{ shipping_cost }} lei</dd></div></dl><div class="cart-grand-total"><span>Total de plată</span><strong>{{ total }} <small>lei</small></strong></div><a class="button" data-cart-checkout href="{% url 'checkout' %}">Continuă spre livrare</a><p class="cart-next-step">Adaugi adresa și alegi metoda de plată în pasul următor.</p><div class="cart-delivery-info"><p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h11v13H3zM14 10h4l3 4v4h-7"/><circle cx="7" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg>Livrare în România</p><p><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Plată online sau ramburs la curier</p></div></aside>
+  </div>
+  {% else %}
+  <div class="cart-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg><h2>Coșul este gol</h2><p>O nouă lectură te așteaptă. Explorează selecția și adaugă cărțile care îți atrag atenția.</p><a class="button" href="{% url 'catalog' %}">Descoperă cărțile</a></div>
+  {% endif %}
+  </div>
 </section>
 {% endblock %}
