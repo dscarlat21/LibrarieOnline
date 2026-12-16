@@ -11,10 +11,6 @@
   let errors = [];
   let checkoutUrl = null;
 
-  function enhance() {
-    content.querySelectorAll('[data-cart-submit]').forEach(button => { button.hidden = true; });
-  }
-
   function pending() { return running || timers.size > 0 || queue.size > 0; }
 
   function settle() {
@@ -27,7 +23,6 @@
       cartLink.innerHTML = updatedLink.innerHTML;
       cartLink.setAttribute('aria-label', updatedLink.getAttribute('aria-label'));
     }
-    enhance();
     document.getElementById(focusedId)?.focus({ preventScroll: true });
     status.textContent = errors.length ? errors.join(' ') : 'Coșul a fost actualizat.';
     content.removeAttribute('aria-busy');
@@ -125,5 +120,4 @@
   });
   status.hidden = false;
   status.textContent = 'Cantitățile și totalul se actualizează automat.';
-  enhance();
 })();

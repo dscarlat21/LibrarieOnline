@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% load static %}
-{% block extra_head %}<script src="{% static 'cart.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<script src="{% static 'cart.js' %}?v=2" defer></script>{% endblock %}
 {% block content %}
 <section><p class="eyebrow">ALEGERILE TALE</p><h1>Coșul de lectură</h1>
 <p id="cart-status" class="muted" role="status" aria-live="polite" hidden></p>
@@ -10,7 +10,7 @@
   <div><h3><a href="{{ row.book.get_absolute_url }}">{{ row.book.title }}</a></h3><p>{{ row.book.author }} · {{ row.book.price }} lei / exemplar</p>{% if not row.book.active %}<p class="errorlist">Cartea nu mai este disponibilă. Elimin-o din coș pentru a continua.</p>{% endif %}</div>
   <form method="post" action="{% url 'cart_update' row.book.pk %}" data-cart-form data-book-id="{{ row.book.pk }}">
     {% csrf_token %}<label for="quantity-{{ row.book.pk }}">Cantitate<input id="quantity-{{ row.book.pk }}" type="number" name="quantity" min="0" max="99" value="{{ row.quantity }}" required></label>
-    <button class="small-button" data-cart-submit>Actualizează</button>
+    <noscript><button class="small-button">Actualizează</button></noscript>
   </form>
   <strong>{{ row.subtotal }} lei</strong>
   <form method="post" action="{% url 'cart_update' row.book.pk %}" data-cart-form data-book-id="{{ row.book.pk }}">{% csrf_token %}<input type="hidden" name="quantity" value="0"><button class="text-button">Elimină</button></form>
