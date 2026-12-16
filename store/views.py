@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from .forms import CheckoutForm
 from .models import Article, Book, Category, Order, OrderItem
@@ -61,18 +62,24 @@ def article(request, slug):
 
 @require_POST
 def cart_update(request, pk):
+    destination = 'cart'
+    next_url = request.POST.get('next', '')
+    if request.POST.get('action') == 'add' and url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        destination = next_url
     cart = request.session.get('cart', {})
     book = Book.objects.filter(pk=pk).first()
     if book is None:
         cart.pop(str(pk), None)
         request.session['cart'] = cart
         messages.warning(request, 'Cartea nu mai există în catalog și a fost eliminată din coș.')
-        return redirect('cart')
+        return redirect(destination)
     try:
         quantity = int(request.POST.get('quantity', '1'))
     except (ValueError, TypeError):
         messages.error(request, 'Cantitate invalidă.')
-        return redirect('cart')
+        return redirect(destination)
     if request.POST.get('action') == 'add':
         quantity += cart.get(str(pk), 0)
     if quantity != 0 and not book.active:
@@ -83,11 +90,11 @@ def cart_update(request, pk):
         cart.pop(str(pk), None)
     else:
         cart[str(pk)] = quantity
-        messages.success(request, 'Coșul a fost actualizat.')
+        messages.success(request, 'Cartea a fost adăugată în coș.' if request.POST.get('action') == 'add' else 'Coșul a fost actualizat.')
     request.session['cart'] = cart
     if cart and Order.objects.filter(checkout_token=request.session.get('checkout_token')).exists():
         request.session['checkout_token'] = str(uuid.uuid4())
-    return redirect('cart')
+    return redirect(destination)
 
 def cart(request):
     rows = cart_rows(request)

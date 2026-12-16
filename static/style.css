@@ -277,3 +277,10 @@ hr { border: 0; border-top: 1px solid #d5dce2; margin: 23px 0; }
   .hero-actions { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
+.add-cart-feedback { position: fixed; z-index: 20; bottom: 24px; right: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: min(460px, calc(100vw - 32px)); padding: 18px 22px; background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--ink); box-shadow: 0 8px 32px #16233426; font-size: .9rem; }
+.add-cart-feedback[hidden] { display: none; }
+.add-cart-feedback span { flex: 1 1 240px; }
+.add-cart-feedback a { white-space: nowrap; }
+.add-cart-feedback button { padding: 4px 10px; background: transparent; color: var(--ink); font-size: 1.4rem; border: 0; }
+.add-cart-feedback.error { border-left-color: var(--accent); }
+@media (max-width: 600px) { .add-cart-feedback { bottom: 16px; right: 16px; left: 16px; } }

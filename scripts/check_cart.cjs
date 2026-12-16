@@ -50,9 +50,54 @@ async function waitFor(test, label) {
   const catalog = parseHTML(await (await http('/carti/')).text()).document;
   const forms = [...catalog.querySelectorAll('.book-card form')].slice(0, 2);
   assert.equal(forms.length, 2);
-  for (const form of forms) await http(form.action, {method: 'POST', body: new BrowserFormData(form)});
+  const addScript = catalog.querySelector('script[src*="add-cart.js"]').getAttribute('src');
+  assert.equal(await (await http(addScript)).text(), fs.readFileSync('static/add-cart.js', 'utf8'));
+  let addRequests = 0, failAdd = false, addDestination = null;
+  const fetchAdd = async (url, options) => {
+    addRequests++;
+    await pause(40);
+    if (failAdd) { failAdd = false; throw new Error('Simulated lost connection'); }
+    return http(url, options);
+  };
+  vm.runInNewContext(fs.readFileSync('static/add-cart.js', 'utf8'), {
+    document: catalog, DOMParser, FormData: BrowserFormData, fetch: fetchAdd,
+    window: { fetch: fetchAdd, FormData: BrowserFormData, DOMParser, location: { assign: url => { addDestination = url; } } }
+  });
+  const submitAdd = form => {
+    const event = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(event);
+    assert(event.defaultPrevented, 'Adding should not navigate away');
+  };
+  const addMessage = catalog.querySelector('[data-add-cart-message]');
+  submitAdd(forms[0]);
+  submitAdd(forms[1]);
+  await waitFor(() => !forms[0].hasAttribute('aria-busy'), 'first addition');
+  assert.equal(addRequests, 1, 'Suppress duplicate submissions while the session is being saved');
+  assert(addMessage.textContent.includes(forms[0].dataset.bookTitle));
+  assert.equal(catalog.querySelector('.cart-link span').textContent, '1');
+  submitAdd(forms[1]);
+  await waitFor(() => !forms[1].hasAttribute('aria-busy'), 'second addition');
+  assert.equal(catalog.querySelector('.cart-link span').textContent, '2');
+  const invalidQuantity = catalog.createElement('input');
+  invalidQuantity.type = 'hidden'; invalidQuantity.name = 'quantity'; invalidQuantity.value = '99';
+  forms[0].append(invalidQuantity);
+  submitAdd(forms[0]);
+  await waitFor(() => !forms[0].hasAttribute('aria-busy'), 'rejected addition');
+  assert(addMessage.textContent.includes('stocul disponibil'));
+  assert.equal(catalog.querySelector('.cart-link span').textContent, '2');
+  invalidQuantity.remove();
+  failAdd = true;
+  const beforeFailure = addRequests;
+  submitAdd(forms[0]);
+  await waitFor(() => !forms[0].hasAttribute('aria-busy'), 'failed addition');
+  assert(addMessage.textContent.includes('Verifică mai întâi coșul'));
+  assert.equal(addRequests, beforeFailure + 1, 'Never retry an uncertain addition automatically');
+  assert(!forms[0].querySelector('button').disabled);
+  assert.equal(addDestination, null);
+  catalog.querySelector('#add-cart-feedback button').dispatchEvent(new Event('click', { bubbles: true }));
+  assert(catalog.querySelector('#add-cart-feedback').hidden);
   const {document} = parseHTML(await (await http('/cos/')).text());
-  const scriptUrl = document.querySelector('script[src*="cart.js"]').getAttribute('src');
+  const scriptUrl = document.querySelector('script[src*="/cart.js"]').getAttribute('src');
   assert(scriptUrl.includes('?v='));
   assert.equal(await (await http(scriptUrl)).text(), fs.readFileSync('static/cart.js', 'utf8'));
   const stylesheetUrl = document.querySelector('link[href*="cart.css"]').getAttribute('href');
@@ -147,5 +192,5 @@ async function waitFor(test, label) {
   assert.equal(root.querySelectorAll('.cart-item').length, 1);
   assert(root.querySelector('.cart-summary'));
   assert.equal(document.getElementById(ids[1]).value, '3');
-  console.log('Friendly cart DOM + HTTP checks passed: stepper limits, debounce, multiple rows, stock rejection, removal/undo including empty cart, retry and checkout timing.');
+  console.log('Cart DOM + HTTP checks passed: addition without navigation, header count, duplicate prevention, stock/network errors, stepper limits, debounce, removal/undo, retry and checkout timing.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
