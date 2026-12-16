@@ -50,6 +50,10 @@ async function waitFor(test, label) {
   const catalog = parseHTML(await (await http('/carti/')).text()).document;
   const forms = [...catalog.querySelectorAll('.book-card form')].slice(0, 2);
   assert.equal(forms.length, 2);
+  // Real browsers expose input[name=action] as form.action, shadowing the URL.
+  for (const form of forms) {
+    Object.defineProperty(form, 'action', { value: form.querySelector('input[name="action"]') });
+  }
   const addScript = catalog.querySelector('script[src*="add-cart.js"]').getAttribute('src');
   assert.equal(await (await http(addScript)).text(), fs.readFileSync('static/add-cart.js', 'utf8'));
   let addRequests = 0, failAdd = false, addDestination = null;

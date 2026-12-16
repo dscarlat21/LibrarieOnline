@@ -21,7 +21,8 @@
     feedback.classList.remove('error');
     label.textContent = 'Se adaugă cartea în coș…';
     try {
-      const response = await fetch(form.action, { method: 'POST', body, credentials: 'same-origin' });
+      // Named form controls can shadow native properties such as form.action.
+      const response = await fetch(form.getAttribute('action'), { method: 'POST', body, credentials: 'same-origin' });
       if (!response.ok) throw new Error('Add to cart failed');
       const page = new DOMParser().parseFromString(await response.text(), 'text/html');
       const updatedLink = page.querySelector('.cart-link');
