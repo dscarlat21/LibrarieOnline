@@ -81,6 +81,15 @@ Nu șterge `.local/pgdata`: acesta conține cărțile, articolele și comenzile 
 
 ## Verificări
 
+Publicațiile verificate ale Ancăi Monica Stanciu se importă separat, fără acces la internet și fără suprascrierea articolelor existente:
+
+```powershell
+python manage.py migrate
+python manage.py import_stanciu_articles
+```
+
+Sunt nouă publicații, în limbile originale. Opt sunt fișe cu prezentări editoriale și linkuri către originale; articolul „L’apport de la Technologie dans la Traduction Juridique” include textul francez republicat sub CC BY 4.0, cu atribuire. Proveniența și adaptările de formatare sunt documentate în `store/data/README.md`. Administrarea permite alegerea limbii, afișarea numai a anului când ziua publicării nu este cunoscută, marcarea fișelor de publicație și menționarea licenței de republicare.
+
 Cu PostgreSQL pornit (utilizatorul trebuie să poată crea baza temporară de teste):
 
 ```powershell

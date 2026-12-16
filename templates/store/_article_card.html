@@ -1,7 +1,7 @@
 <article class="publication-card">
   <div class="publication-labels"><span class="article-kind {% if article.kind == 'academic' %}academic{% endif %}">{{ article.get_kind_display }}</span>{% if article.subject %}<span class="muted">{{ article.subject }}</span>{% endif %}</div>
-  <h3><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h3>
+  <h3 lang="{{ article.language }}"><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h3>
   {% if article.authors %}<p class="article-authors">{{ article.authors }}</p>{% endif %}
-  <p>{{ article.excerpt }}</p>
-  <div class="publication-footer"><time datetime="{{ article.publication_date|date:'Y-m-d' }}">{{ article.publication_date|date:'d F Y' }}</time><a href="{{ article.get_absolute_url }}">Citește articolul</a></div>
+  <p lang="{{ article.language }}">{{ article.excerpt }}</p>
+  <div class="publication-footer"><span><time datetime="{{ article.publication_date_iso }}">{{ article.publication_date_label }}</time> · {{ article.get_language_display }}</span><a href="{{ article.get_absolute_url }}">{% if article.is_reference %}Vezi publicația{% else %}Citește articolul{% endif %}</a></div>
 </article>

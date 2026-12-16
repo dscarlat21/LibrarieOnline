@@ -6,6 +6,7 @@ from django.core.validators import MinValueValidator, RegexValidator, URLValidat
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 
 class Category(models.Model):
     name = models.CharField('nume', max_length=100)
@@ -45,6 +46,15 @@ class ArticleQuerySet(models.QuerySet):
 
 
 class Article(models.Model):
+    class Language(models.TextChoices):
+        ROMANIAN = 'ro', 'Română'
+        ENGLISH = 'en', 'Engleză'
+        FRENCH = 'fr', 'Franceză'
+
+    class DatePrecision(models.TextChoices):
+        DAY = 'day', 'Zi, lună și an'
+        YEAR = 'year', 'Doar anul'
+
     class Kind(models.TextChoices):
         EDITORIAL = 'editorial', 'Articol editorial'
         ACADEMIC = 'academic', 'Articol academic'
@@ -64,10 +74,17 @@ class Article(models.Model):
     citation_details = models.CharField('volum, număr, pagini', max_length=200, blank=True)
     doi = models.CharField('DOI', max_length=255, blank=True,
                            validators=[RegexValidator(r'^10\.\d{4,9}/[^\s<>\"]+$', 'Introdu un DOI de forma 10.1234/articol, fără prefixul https://doi.org/.')])
-    source_url = models.URLField('link către publicația originală', blank=True,
+    source_url = models.URLField('link către publicația originală', max_length=500, blank=True,
                                 validators=[URLValidator(schemes=['http', 'https'])])
     publication_date = models.DateField('data publicării', default=timezone.localdate)
     published = models.BooleanField('publicat', default=False)
+    language = models.CharField('limba originală', max_length=2, choices=Language.choices, default=Language.ROMANIAN)
+    publication_date_precision = models.CharField('precizia datei', max_length=4, choices=DatePrecision.choices, default=DatePrecision.DAY,
+        help_text='Alege doar anul dacă sursa nu precizează ziua și luna; în câmpul dată se poate introduce 1 ianuarie din acel an.')
+    is_reference = models.BooleanField('fișă de publicație', default=False,
+        help_text='Prezentare editorială cu link la original, fără republicarea textului integral.')
+    license_name = models.CharField('licența de republicare', max_length=120, blank=True)
+    license_url = models.URLField('link licență', blank=True, validators=[URLValidator(schemes=['http', 'https'])])
     created_at = models.DateTimeField(auto_now_add=True)
     objects = ArticleQuerySet.as_manager()
     class Meta:
@@ -80,17 +97,27 @@ class Article(models.Model):
         return reverse('article', args=[self.slug])
     def clean(self):
         super().clean()
+        errors = {}
+        if self.is_reference and not self.source_url:
+            errors['source_url'] = 'Adaugă linkul publicației originale pentru această fișă.'
+        if bool(self.license_name) != bool(self.license_url):
+            errors['license_url'] = 'Completează atât denumirea licenței, cât și linkul ei.'
         if self.kind == self.Kind.ACADEMIC:
-            errors = {}
             if not self.authors.strip():
                 errors['authors'] = 'Precizează autorii articolului academic.'
             if not self.abstract.strip():
                 errors['abstract'] = 'Adaugă rezumatul articolului academic.'
-            if errors:
-                raise ValidationError(errors)
+        if errors:
+            raise ValidationError(errors)
     @property
     def doi_url(self):
         return f'https://doi.org/{quote(self.doi, safe="/")}' if self.doi else ''
+    @property
+    def publication_date_label(self):
+        return str(self.publication_date.year) if self.publication_date_precision == self.DatePrecision.YEAR else date_format(self.publication_date, 'd F Y')
+    @property
+    def publication_date_iso(self):
+        return str(self.publication_date.year) if self.publication_date_precision == self.DatePrecision.YEAR else self.publication_date.isoformat()
     @property
     def citation(self):
         parts = [self.authors, f'({self.publication_date.year}).', self.title + '.', self.publication_title, self.citation_details]

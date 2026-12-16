@@ -15,14 +15,14 @@ class BookAdmin(admin.ModelAdmin):
 @admin.register(Article)
 class ArticleAdmin(admin.ModelAdmin):
     list_display = ['title', 'kind', 'authors', 'subject', 'publication_date', 'published']
-    list_filter = ['kind', 'published', 'subject']
+    list_filter = ['kind', 'published', 'subject', 'language', 'is_reference']
     search_fields = ['title', 'authors', 'keywords', 'doi', 'abstract']
     date_hierarchy = 'publication_date'
     prepopulated_fields = {'slug': ('title',)}
     fieldsets = [
-        ('Publicare', {'fields': ['title', 'slug', 'kind', 'authors', 'affiliation', 'subject', 'publication_date', 'published']}),
+        ('Publicare', {'fields': ['title', 'slug', 'kind', 'authors', 'affiliation', 'subject', 'language', 'publication_date', 'publication_date_precision', 'published']}),
         ('Textul articolului', {'fields': ['excerpt', 'abstract', 'keywords', 'body']}),
-        ('Referințe și sursa originală', {'fields': ['references', 'publication_title', 'citation_details', 'doi', 'source_url']}),
+        ('Referințe și sursa originală', {'fields': ['is_reference', 'references', 'publication_title', 'citation_details', 'doi', 'source_url', 'license_name', 'license_url']}),
     ]
 
 class ItemInline(admin.TabularInline):
