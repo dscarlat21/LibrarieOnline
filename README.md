@@ -2,6 +2,12 @@
 
 Aplicație Django 5.2 LTS și PostgreSQL pentru vânzarea de cărți cu livrare prin curier și publicarea de articole editoriale sau academice. Interfață în română, responsive, administrare Django la `/admin/`.
 
+## Versiunea curentă
+
+Fluxul local acoperă catalogul și căutarea, coșul cu actualizare automată, adresa de livrare, alegerea plății, confirmarea comenzii și gestionarea din administrare. Livrarea și confirmarea au aceeași prezentare a pașilor și a costurilor ca pagina coșului. Sunt incluse pagini de eroare pentru modul de producție și navigare cu tastatura către conținutul principal.
+
+Secțiunea pentru descărcarea cărților este amânată și nu face parte din această versiune. Încasările, expedierile și emailurile reale necesită în continuare configurarea serviciilor înainte de lansare.
+
 ## Pornire locală pe Windows
 
 Necesită Python 3.12+ și PostgreSQL 14+ (sau Docker Desktop pentru baza de date).
@@ -84,6 +90,15 @@ python manage.py test
 ```
 
 Workflow-ul `.github/workflows/tests.yml` rulează aceleași verificări pe PostgreSQL 17 la push și pull request, inclusiv testul concurent pentru ultimul exemplar din stoc.
+
+Verificarea JavaScript a coșului este păstrată în `scripts/check_cart.cjs` și rulează tot în GitHub Actions. Pentru verificare locală, cu serverul Django și datele demo deja pornite, se pot folosi opțional Node.js 22+ și:
+
+```powershell
+npm ci --ignore-scripts
+npm run test:cart
+```
+
+Verificarea utilizează o sesiune proprie și nu plasează comenzi. Acoperă controalele de cantitate, limitele de stoc, actualizările rapide, anularea eliminării, reîncercarea după întreruperea conexiunii și așteptarea salvării înainte de checkout. Este un test DOM conectat prin HTTP la aplicație; nu verifică aspectul vizual într-un browser. Node.js nu este necesar pentru utilizarea magazinului.
 
 Pentru verificări rapide fără PostgreSQL, există un mod SQLite explicit, care **nu verifică blocările concurente PostgreSQL**:
 

@@ -77,7 +77,7 @@
       const page = new DOMParser().parseFromString(await response.text(), 'text/html');
       if (!page.querySelector('#cart-content')) throw new Error('Invalid cart response');
       latestPage = page;
-      page.querySelectorAll('.notice.error').forEach(notice => errors.push(notice.textContent.trim()));
+      page.querySelectorAll('.notice.error, .notice.warning').forEach(notice => errors.push(notice.textContent.trim()));
       if (Number(job.body.get('quantity')) === 0 && !page.querySelector(`[data-book-id="${key}"]`)) {
         lastRemoval = { ...job, key };
         undoLabel.textContent = `„${job.title}” a fost eliminată din coș.`;

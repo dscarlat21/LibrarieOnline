@@ -9,3 +9,4 @@ staticfiles/
 media/
 .local/
 .local-credentials.txt
+node_modules/

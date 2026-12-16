@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Pagina nu a fost găsită · Între pagini{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'checkout.css' %}?v=1">{% endblock %}
+{% block content %}<section class="error-page"><p class="eyebrow">PAGINĂ INDISPONIBILĂ</p><h1>Această pagină nu a fost găsită.</h1><p>Este posibil ca adresa să fie incompletă sau conținutul să nu mai fie publicat.</p><a class="button" href="{% url 'catalog' %}">Înapoi la cărți</a></section>{% endblock %}

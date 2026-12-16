@@ -1,17 +1,22 @@
-{% extends 'base.html' %}
-{% block title %}Finalizarea comenzii · Între pagini{% endblock %}
+{% extends 'base.html' %}{% load static %}
+{% block title %}Livrare și plată · Între pagini{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'checkout.css' %}?v=1"><script src="{% static 'checkout.js' %}?v=1" defer></script>{% endblock %}
 {% block content %}
-<section><h1>Finalizarea comenzii</h1><p class="intro">Cărțile ajung la adresa ta, prin curier. Livrăm în România.</p>
-<div class="checkout-layout"><div>
-{% if rows %}
-<form class="checkout-form" method="post">
-  {% csrf_token %}{{ form.checkout_token }}{{ form.non_field_errors }}{{ form.checkout_token.errors }}
-  <fieldset><legend>Date de contact</legend><div class="form-field">{{ form.name.as_field_group }}</div><div class="form-field">{{ form.email.as_field_group }}</div><div class="form-field">{{ form.phone.as_field_group }}</div></fieldset>
-  <fieldset><legend>Adresă de livrare în România</legend><div class="form-field">{{ form.county.as_field_group }}</div><div class="form-field">{{ form.city.as_field_group }}</div><div class="form-field">{{ form.address.as_field_group }}</div><div class="form-field">{{ form.postal_code.as_field_group }}</div></fieldset>
-  <fieldset><legend>Plată</legend><div class="form-field">{{ form.payment_method.as_field_group }}</div><p>La ramburs, achiți curierului totalul afișat. Plata online este simulată în această versiune locală.</p></fieldset>
-  <button>Plasează comanda · {{ total }} lei</button>
-</form>
-{% else %}<p>Coșul este gol.</p>{{ form.non_field_errors }}<a href="{% url 'catalog' %}">Înapoi la cărți</a>{% endif %}
-</div><aside><h2>Cărțile tale</h2>{% for row in rows %}<p>{{ row.book.title }} × {{ row.quantity }}<br><strong>{{ row.subtotal }} lei</strong></p>{% endfor %}<hr><dl class="cost-breakdown"><div><dt>Subtotal cărți</dt><dd>{{ subtotal }} lei</dd></div><div><dt>Transport</dt><dd>{{ shipping_cost }} lei</dd></div></dl><h3>Total: {{ total }} lei</h3><p>Nu introduce date de card. Această versiune nu încasează bani și nu trimite colete.</p></aside></div>
+<section class="checkout-page">
+  <a class="back-link" href="{% url 'cart' %}">Înapoi la coș</a>
+  <div class="checkout-heading"><div><p class="eyebrow">URMĂTORUL PAS</p><h1>Livrare și plată</h1></div><ol class="checkout-steps" aria-label="Pașii comenzii"><li><a href="{% url 'cart' %}">Coș</a></li><li aria-current="step">Livrare și plată</li><li>Confirmare</li></ol></div>
+  {% if form.errors %}<div id="checkout-errors" class="checkout-error-summary" role="alert" tabindex="-1"><h2>Mai verifică datele comenzii</h2>{{ form.non_field_errors }}{% if form.checkout_token.errors %}<p>Reîncarcă pagina și încearcă din nou.</p>{% endif %}<ul>{% for field in form.visible_fields %}{% if field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}</a>: {{ field.errors|striptags }}</li>{% endif %}{% endfor %}</ul></div>{% endif %}
+  {% if rows %}
+  <div class="checkout-layout">
+    <form class="checkout-form" method="post" id="checkout-form">
+      {% csrf_token %}{{ form.checkout_token }}
+      <fieldset><legend>Date de contact</legend><p class="fieldset-description">Numele și datele la care poți fi contactat pentru livrare.</p><div class="form-field">{{ form.name.as_field_group }}</div><div class="checkout-field-grid"><div class="form-field">{{ form.email.as_field_group }}</div><div class="form-field">{{ form.phone.as_field_group }}</div></div></fieldset>
+      <fieldset><legend>Unde livrăm cărțile?</legend><p class="fieldset-description">Livrare prin curier în România. Completează adresa cât mai precis.</p><div class="checkout-field-grid"><div class="form-field">{{ form.county.as_field_group }}</div><div class="form-field">{{ form.city.as_field_group }}</div></div><div class="form-field">{{ form.address.as_field_group }}</div><div class="form-field checkout-postal">{{ form.postal_code.as_field_group }}</div></fieldset>
+      <fieldset><legend>Cum dorești să plătești?</legend><div class="form-field">{{ form.payment_method.as_field_group }}</div><p class="fieldset-description">La ramburs achiți curierului totalul comenzii. Plata online este simulată în această versiune de test.</p></fieldset>
+      <button id="place-order" type="submit" data-label="Plasează comanda · {{ total }} lei">Plasează comanda · {{ total }} lei</button><p class="checkout-final-note">Verifică adresa și totalul înainte de a trimite comanda.</p>
+    </form>
+    <aside class="checkout-summary" aria-labelledby="checkout-summary-title"><h2 id="checkout-summary-title">Comanda ta</h2><div class="checkout-book-list">{% for row in rows %}<div class="checkout-book"><div class="checkout-cover" aria-hidden="true">{% include 'store/_cover.html' with book=row.book %}</div><div><h3>{{ row.book.title }}</h3><p>{{ row.quantity }} × {{ row.book.price }} lei</p><strong>{{ row.subtotal }} lei</strong></div></div>{% endfor %}</div><dl class="cost-breakdown"><div><dt>Subtotal cărți</dt><dd>{{ subtotal }} lei</dd></div><div><dt>Livrare prin curier</dt><dd>{{ shipping_cost }} lei</dd></div></dl><div class="checkout-total"><span>Total de plată</span><strong>{{ total }} <small>lei</small></strong></div><p class="checkout-demo-note">Comandă de test: nu se încasează bani și nu se trimit colete.</p></aside>
+  </div>
+  {% else %}<div class="checkout-empty"><h2>Adaugă mai întâi o carte în coș</h2><p>Apoi poți completa adresa și alege metoda de plată.</p><a class="button" href="{% url 'catalog' %}">Descoperă cărțile</a></div>{% endif %}
 </section>
 {% endblock %}

@@ -13,11 +13,18 @@ from .models import Article, Book, Category, Order, OrderItem
 
 def cart_rows(request):
     cart = request.session.get('cart', {})
-    books = Book.objects.filter(pk__in=cart)
+    if not cart:
+        return []
+    books = list(Book.objects.filter(pk__in=cart))
+    existing_keys = {str(book.pk) for book in books}
+    if existing_keys != set(cart):
+        cart = {key: value for key, value in cart.items() if key in existing_keys}
+        request.session['cart'] = cart
+        messages.warning(request, 'Cărțile care nu mai există în catalog au fost eliminate din coș. Verifică selecția înainte de a continua.')
     return [{'book': b, 'quantity': cart[str(b.pk)], 'subtotal': b.price * cart[str(b.pk)], 'max_quantity': min(b.stock, 99) if b.active else 0} for b in books]
 
 def home(request):
-    return render(request, 'store/home.html', {'books': Book.objects.filter(active=True)[:4], 'articles': Article.objects.public()[:3]})
+    return render(request, 'store/home.html', {'books': Book.objects.filter(active=True).select_related('category')[:4], 'articles': Article.objects.public()[:3]})
 
 def catalog(request):
     books = Book.objects.filter(active=True).select_related('category')
@@ -54,8 +61,13 @@ def article(request, slug):
 
 @require_POST
 def cart_update(request, pk):
-    book = get_object_or_404(Book, pk=pk)
     cart = request.session.get('cart', {})
+    book = Book.objects.filter(pk=pk).first()
+    if book is None:
+        cart.pop(str(pk), None)
+        request.session['cart'] = cart
+        messages.warning(request, 'Cartea nu mai există în catalog și a fost eliminată din coș.')
+        return redirect('cart')
     try:
         quantity = int(request.POST.get('quantity', '1'))
     except (ValueError, TypeError):
@@ -139,7 +151,7 @@ def checkout(request):
 def owned_order(request, pk):
     if str(pk) not in request.session.get('orders', []):
         raise Http404
-    return get_object_or_404(Order, pk=pk)
+    return get_object_or_404(Order.objects.prefetch_related('items__book'), pk=pk)
 
 def order(request, pk):
     obj = owned_order(request, pk)

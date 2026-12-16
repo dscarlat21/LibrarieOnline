@@ -1,0 +1,13 @@
+{
+  "name": "librarie-online-checks",
+  "private": true,
+  "scripts": {
+    "test:cart": "node scripts/check_cart.cjs"
+  },
+  "devDependencies": {
+    "linkedom": "0.18.15"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -135,6 +135,41 @@ class StoreTests(TestCase):
         self.client.post(reverse('cart_update', args=[self.book.pk]), {'quantity': 0})
         self.assertEqual(self.client.session['cart'], {})
 
+    def test_deleted_book_does_not_block_remaining_order(self):
+        self.add()
+        other = Book.objects.create(title='Altă carte', slug='alta-carte', author='Autor',
+                                   category=self.book.category, description='Text', price=Decimal('15.00'), stock=2)
+        self.client.post(reverse('cart_update', args=[other.pk]), {'action': 'add', 'quantity': 1})
+        self.book.delete()
+        response = self.client.get(reverse('cart'))
+        self.assertEqual(len(response.context['rows']), 1)
+        self.assertEqual(self.client.session['cart'], {str(other.pk): 1})
+        self.client.post(reverse('checkout'), self.checkout_data())
+        self.assertEqual(Order.objects.get().items.get().book, other)
+
+    def test_updating_book_deleted_since_page_load_recovers_cart(self):
+        self.add()
+        key = self.book.pk
+        self.book.delete()
+        response = self.client.post(reverse('cart_update', args=[key]), {'quantity': 2})
+        self.assertRedirects(response, reverse('cart'))
+        self.assertEqual(self.client.session['cart'], {})
+
+    @override_settings(DEBUG=False, SECURE_SSL_REDIRECT=False, ALLOWED_HOSTS=['testserver'])
+    def test_missing_page_has_a_useful_error_page(self):
+        response = self.client.get('/pagina-inexistenta/')
+        self.assertContains(response, 'Această pagină nu a fost găsită.', status_code=404)
+        self.assertContains(response, 'Înapoi la cărți', status_code=404)
+
+    def test_checkout_errors_preserve_entered_contact_and_address(self):
+        self.add()
+        data = {**self.checkout_data(), 'postal_code': 'invalid'}
+        response = self.client.post(reverse('checkout'), data)
+        self.assertContains(response, 'Mai verifică datele comenzii')
+        self.assertContains(response, data['email'])
+        self.assertContains(response, data['address'])
+        self.assertFalse(Order.objects.exists())
+
     def test_delivery_address_is_required(self):
         self.add()
         data = self.checkout_data()

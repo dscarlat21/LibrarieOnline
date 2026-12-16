@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Eroare temporară · Între pagini{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'checkout.css' %}?v=1">{% endblock %}
+{% block content %}<section class="error-page"><p class="eyebrow">EROARE TEMPORARĂ</p><h1>Pagina nu a putut fi încărcată.</h1><p>Încearcă din nou peste câteva momente. Dacă ai trimis deja o comandă, păstrează numărul primit înainte de a încerca din nou.</p><a class="button" href="{% url 'home' %}">Pagina principală</a></section>{% endblock %}

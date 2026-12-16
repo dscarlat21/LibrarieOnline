@@ -11,6 +11,7 @@ class Category(models.Model):
     name = models.CharField('nume', max_length=100)
     slug = models.SlugField(unique=True)
     class Meta:
+        verbose_name = 'categorie'
         verbose_name_plural = 'categorii'
     def __str__(self):
         return self.name
@@ -19,13 +20,15 @@ class Book(models.Model):
     title = models.CharField('titlu', max_length=200)
     slug = models.SlugField(unique=True)
     author = models.CharField('autor', max_length=160)
-    category = models.ForeignKey(Category, on_delete=models.PROTECT)
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, verbose_name='categorie')
     description = models.TextField('descriere')
     price = models.DecimalField('preț', max_digits=9, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
     stock = models.PositiveIntegerField('stoc', default=0)
     active = models.BooleanField('publicată', default=True)
     class Meta:
         ordering = ['title']
+        verbose_name = 'carte'
+        verbose_name_plural = 'cărți'
         constraints = [models.CheckConstraint(condition=models.Q(price__gt=0), name='book_positive_price')]
     def __str__(self):
         return self.title
@@ -132,6 +135,8 @@ class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         ordering = ['-created_at']
+        verbose_name = 'comandă'
+        verbose_name_plural = 'comenzi'
         constraints = [models.CheckConstraint(condition=models.Q(shipping_cost__gte=0) & models.Q(total__gte=models.F('shipping_cost')), name='order_valid_shipping_total')]
     def __str__(self):
         return str(self.pk)[:8]
@@ -142,9 +147,12 @@ class Order(models.Model):
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items')
     book = models.ForeignKey(Book, on_delete=models.PROTECT)
-    title = models.CharField(max_length=200)
-    unit_price = models.DecimalField(max_digits=9, decimal_places=2)
-    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    title = models.CharField('titlu', max_length=200)
+    unit_price = models.DecimalField('preț unitar', max_digits=9, decimal_places=2)
+    quantity = models.PositiveIntegerField('cantitate', validators=[MinValueValidator(1)])
+    class Meta:
+        verbose_name = 'carte comandată'
+        verbose_name_plural = 'cărți comandate'
     @property
     def subtotal(self):
         return self.unit_price * self.quantity
