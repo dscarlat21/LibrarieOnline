@@ -1,5 +1,6 @@
 import uuid
 from decimal import Decimal
+from urllib.parse import unquote
 from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -49,7 +50,12 @@ def articles(request):
     subject = request.GET.get('subject', '')
     subjects = Article.objects.public().exclude(subject='').order_by('subject').values_list('subject', flat=True).distinct()
     if query:
-        publications = publications.filter(Q(title__icontains=query) | Q(authors__icontains=query) | Q(excerpt__icontains=query) | Q(abstract__icontains=query) | Q(keywords__icontains=query))
+        matches = (Q(title__icontains=query) | Q(authors__icontains=query) | Q(excerpt__icontains=query)
+                   | Q(abstract__icontains=query) | Q(keywords__icontains=query) | Q(subject__icontains=query))
+        doi_query = unquote(query[len('https://doi.org/'):]) if query.lower().startswith('https://doi.org/') else query
+        if doi_query:
+            matches |= Q(doi__icontains=doi_query)
+        publications = publications.filter(matches)
     if kind in Article.Kind.values:
         publications = publications.filter(kind=kind)
     if subject:
@@ -81,6 +87,9 @@ def cart_update(request, pk):
         messages.error(request, 'Cantitate invalidă.')
         return redirect(destination)
     if request.POST.get('action') == 'add':
+        if quantity <= 0:
+            messages.error(request, 'Cantitatea adăugată trebuie să fie pozitivă.')
+            return redirect(destination)
         quantity += cart.get(str(pk), 0)
     if quantity != 0 and not book.active:
         messages.error(request, 'Cartea nu mai este disponibilă. O poți elimina din coș.')
@@ -169,9 +178,18 @@ def simulate_payment(request, pk):
     obj = owned_order(request, pk)
     if not settings.PAYMENT_SIMULATOR_ENABLED or obj.payment_method != Order.Payment.TEST:
         raise Http404
-    if request.POST.get('result') == 'success':
-        Order.objects.filter(pk=obj.pk, payment_status=Order.Status.PENDING).update(payment_status=Order.Status.TEST_PAID)
-        messages.success(request, 'Simulare reușită. Nu s-au încasat bani.')
-    else:
-        messages.error(request, 'Plata de test a fost refuzată. Poți încerca din nou.')
+    result = request.POST.get('result')
+    if result not in ('success', 'failure'):
+        messages.error(request, 'Rezultat de simulare invalid.')
+        return redirect('order', pk=pk)
+    with transaction.atomic():
+        obj = Order.objects.select_for_update().get(pk=pk)
+        if obj.payment_status != Order.Status.PENDING:
+            messages.info(request, 'Plata nu mai este în așteptare.')
+        elif result == 'success':
+            obj.payment_status = Order.Status.TEST_PAID
+            obj.save(update_fields=['payment_status'])
+            messages.success(request, 'Simulare reușită. Nu s-au încasat bani.')
+        else:
+            messages.error(request, 'Plata de test a fost refuzată. Poți încerca din nou.')
     return redirect('order', pk=obj.pk)

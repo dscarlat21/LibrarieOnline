@@ -22,6 +22,34 @@ class PublicationImportTests(TestCase):
         self.assertEqual(article.excerpt, 'Prezentare editată manual')
         self.assertEqual(set(Article.objects.values_list('language', flat=True)), {'ro', 'fr', 'en'})
 
+    def test_reimport_does_not_republish_renamed_drafts(self):
+        with_doi = Article.objects.exclude(doi='').first()
+        without_doi = Article.objects.filter(doi='').first()
+        old_urls = [article.get_absolute_url() for article in (with_doi, without_doi)]
+        for article in (with_doi, without_doi):
+            article.slug = f'renamed-draft-{article.pk}'
+            article.published = False
+            article.save()
+        out = StringIO()
+        call_command('import_stanciu_articles', stdout=out)
+        self.assertEqual(Article.objects.count(), 9)
+        self.assertIn('Posibil duplicat', out.getvalue())
+        for url in old_urls:
+            self.assertEqual(self.client.get(url).status_code, 404)
+        for article in (with_doi, without_doi):
+            article.refresh_from_db()
+            self.assertFalse(article.published)
+            self.assertEqual(self.client.get(article.get_absolute_url()).status_code, 404)
+
+    def test_search_matches_subject_and_doi(self):
+        response = self.client.get('/articole/', {'q': 'traducere'})
+        self.assertEqual(response.context['page_obj'].paginator.count, 8)
+        item = Article.objects.exclude(doi='').first()
+        response = self.client.get('/articole/', {'q': item.doi})
+        self.assertEqual(list(response.context['page_obj']), [item])
+        response = self.client.get('/articole/', {'q': item.doi_url})
+        self.assertEqual(list(response.context['page_obj']), [item])
+
     def test_original_french_text_and_license_are_public(self):
         article = Article.objects.get(slug='stanciu-technologie-traduction-juridique')
         response = self.client.get(article.get_absolute_url())
