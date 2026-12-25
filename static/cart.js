@@ -14,6 +14,7 @@
   let errors = [];
   let checkoutUrl = null;
   let lastRemoval = null;
+  let undoRestoreKey = null;
 
   function setStatus(message, state = '') {
     status.textContent = message;
@@ -46,9 +47,22 @@
       cartLink.setAttribute('aria-label', updatedLink.getAttribute('aria-label'));
     }
     updateControls();
-    const focusTarget = document.getElementById(focusedId);
-    if (focusTarget) focusTarget.focus({ preventScroll: true });
-    else if (focusedBook && !content.querySelector(`[data-book-id="${focusedBook}"]`) && !undo.hidden) undoButton.focus({ preventScroll: true });
+    const restoredInput = undoRestoreKey ? document.getElementById(`quantity-${undoRestoreKey}`) : null;
+    if (undoRestoreKey) {
+      undoButton.removeAttribute('aria-disabled');
+      undo.hidden = !lastRemoval;
+      undoRestoreKey = null;
+    }
+    const focusTarget = focusedId ? document.getElementById(focusedId) : null;
+    if (restoredInput && (focusedId === undoButton.id || focusedId === retry.id)) {
+      restoredInput.focus({ preventScroll: true });
+    } else if (focusTarget && !focusTarget.disabled && !focusTarget.closest('[hidden]')) {
+      focusTarget.focus({ preventScroll: true });
+    } else if (focusedBook && !content.querySelector(`[data-book-id="${focusedBook}"]`) && !undo.hidden) {
+      undoButton.focus({ preventScroll: true });
+    } else if (focusedBook) {
+      document.getElementById(`quantity-${focusedBook}`)?.focus({ preventScroll: true });
+    }
     setStatus(errors.length ? errors.join(' ') : 'Coșul a fost actualizat.', errors.length ? 'error' : 'saved');
     content.removeAttribute('aria-busy');
     const destination = checkoutUrl;
@@ -84,7 +98,7 @@
         undo.hidden = false;
       } else if (lastRemoval?.key === key && page.querySelector(`[data-book-id="${key}"]`)) {
         lastRemoval = null;
-        undo.hidden = true;
+        if (!undoRestoreKey) undo.hidden = true;
       }
     } catch {
       // Cantitățile sunt absolute: reîncercarea nu dublează produsele.
@@ -93,6 +107,7 @@
       checkoutUrl = null;
       setStatus('Modificările nu au putut fi confirmate. Verifică legătura și reîncearcă actualizarea.', 'error');
       retry.hidden = false;
+      if (document.activeElement === undoButton) retry.focus({ preventScroll: true });
       content.removeAttribute('aria-busy');
     } finally {
       running = false;
@@ -170,12 +185,13 @@
   });
 
   undoButton.addEventListener('click', () => {
-    if (!lastRemoval) return;
+    if (!lastRemoval || undoRestoreKey || failed) return;
     const body = new FormData();
     for (const [key, value] of lastRemoval.body.entries()) body.append(key, value);
     body.set('quantity', String(lastRemoval.restoreQuantity));
     queue.set(lastRemoval.key, { ...lastRemoval, body });
-    undo.hidden = true;
+    undoRestoreKey = lastRemoval.key;
+    undoButton.setAttribute('aria-disabled', 'true');
     drain();
   });
   status.hidden = false;

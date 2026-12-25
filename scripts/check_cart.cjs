@@ -116,6 +116,11 @@ async function waitFor(test, label) {
   const context = { document, DOMParser, FormData: BrowserFormData, fetch: fetchCart, Map, setTimeout, clearTimeout,
                     window: { fetch: fetchCart, FormData: BrowserFormData, location: {assign: url => { destination = url; }} } };
   vm.runInNewContext(fs.readFileSync('static/cart.js', 'utf8'), context);
+  // Linkedom does not implement document.activeElement. Model focus explicitly
+  // so replacing a focused node exercises the same restoration path.
+  let focused = null;
+  Object.defineProperty(document, 'activeElement', { get: () => focused?.isConnected ? focused : document.body });
+  HTMLElement.prototype.focus = function () { focused = this; };
   const root = document.querySelector('#cart-content');
   const status = document.querySelector('#cart-status');
   const ids = [...root.querySelectorAll('input[type="number"]')].map(input => input.id);
@@ -136,11 +141,13 @@ async function waitFor(test, label) {
   assert.equal(document.getElementById(ids[0]).value, '3');
   assert.equal(document.querySelector('.cart-link span').textContent, '4');
   edit(0, 2); edit(1, 3);
+  root.querySelector('[data-cart-checkout]').focus();
   await waitFor(settled, 'two-row updates');
   assert.equal(document.getElementById(ids[0]).value, '2');
   assert.equal(document.getElementById(ids[1]).value, '3');
   assert.equal(document.querySelector('.cart-link span').textContent, '5');
   assert.equal(maxActive, 1);
+  assert(document.activeElement === root.querySelector('[data-cart-checkout]'), 'Retain checkout focus through autosave');
   const cappedInput = document.getElementById(ids[0]);
   edit(0, Number(cappedInput.max));
   const cappedPlus = cappedInput.form.querySelector('[data-quantity-step="1"]');
@@ -155,13 +162,16 @@ async function waitFor(test, label) {
   await waitFor(() => status.textContent.includes('stocul disponibil'), 'server stock rejection');
   assert.equal(document.getElementById(ids[0]).value, '2');
   const removeForm = document.getElementById(ids[0]).closest('.cart-item').querySelector('.cart-item-info form');
+  removeForm.querySelector('button').focus();
   removeForm.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
   await waitFor(settled, 'remove one title');
   assert.equal(document.getElementById(ids[0]), null);
   assert(!document.querySelector('#cart-undo').hidden);
+  assert(document.activeElement === document.querySelector('#cart-undo-button'), 'Move focus from removed book to Undo');
   document.querySelector('#cart-undo-button').dispatchEvent(new Event('click', {bubbles: true}));
   await waitFor(settled, 'undo removal');
   assert.equal(document.getElementById(ids[0]).value, '2');
+  assert(document.activeElement === document.getElementById(ids[0]), 'Restore focus to quantity after Undo');
   failNext = true; edit(0, 1);
   await waitFor(() => !document.querySelector('#cart-retry').hidden, 'network error');
   document.querySelector('#cart-retry').dispatchEvent(new Event('click', {bubbles: true}));

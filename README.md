@@ -73,7 +73,7 @@ Nu șterge `.local/pgdata`: acesta conține cărțile, articolele și comenzile 
 
 ## Articole editoriale și academice
 
-- Secțiunea `/articole/` prezintă articole publicate, cu căutare după titlu, autori, rezumat și cuvinte-cheie, filtrare după tip și domeniu, plus paginare.
+- Secțiunea `/articole/` prezintă articole publicate, cu căutare după titlu, autori, rezumat, cuvinte-cheie, domeniu și DOI, filtrare după tip și domeniu, plus paginare.
 - În administrare sunt disponibile: autori, afiliere, domeniu, introducere, rezumat, cuvinte-cheie, conținut, bibliografie, publicație originală, volum/număr/pagini, DOI și link către sursa originală.
 - Articolele academice necesită autori și rezumat la salvarea din administrare. DOI-ul este opțional și trebuie introdus fără prefixul `https://doi.org/`; introducerea unui DOI nu confirmă înregistrarea sau validitatea lui științifică.
 - Publicarea necesită bifarea «publicat» și o dată de publicare care nu este în viitor. Ciornele și materialele programate nu apar pe site și nu sunt accesibile prin URL direct.
@@ -82,7 +82,7 @@ Nu șterge `.local/pgdata`: acesta conține cărțile, articolele și comenzile 
 
 ## Verificări
 
-Publicațiile verificate ale Ancăi Monica Stanciu se importă separat, fără acces la internet și fără suprascrierea articolelor existente:
+Publicațiile verificate ale Ancăi Monica Stanciu se importă separat, fără acces la internet și fără suprascrierea articolelor existente. La un DOI identic sau la o combinație identică de sursă, titlu, autori și an, importul semnalează un posibil duplicat cu alt slug și îl lasă neatins:
 
 ```powershell
 python manage.py migrate

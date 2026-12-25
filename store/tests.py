@@ -37,6 +37,45 @@ class StoreTests(TestCase):
         self.client.post(reverse('cart_update', args=[self.book.pk]), {'quantity': 0})
         self.assertEqual(self.client.session['cart'], {})
 
+    def test_add_rejects_nonpositive_quantity(self):
+        self.add(2)
+        for quantity in (0, -1, -2):
+            with self.subTest(quantity=quantity):
+                self.add(quantity)
+                self.assertEqual(self.client.session['cart'], {str(self.book.pk): 2})
+
+    def test_cod_receipt_reflects_recorded_payment(self):
+        self.add()
+        self.client.post(reverse('checkout'), self.checkout_data())
+        order = Order.objects.get()
+        url = reverse('order', args=[order.pk])
+        self.assertContains(self.client.get(url), 'Vei achita curierului')
+        order.payment_status = Order.Status.PAID
+        order.save(update_fields=['payment_status'])
+        response = self.client.get(url)
+        self.assertNotContains(response, 'Vei achita curierului')
+        self.assertContains(response, 'Plata ramburs a fost înregistrată.')
+
+    def test_demo_checkout_warns_before_contact_information(self):
+        self.add()
+        response = self.client.get(reverse('checkout'))
+        html = response.content.decode()
+        self.assertContains(response, 'Folosește date fictive.')
+        self.assertLess(html.index('Folosește date fictive.'), html.index('id="id_name"'))
+
+    @override_settings(PAYMENT_SIMULATOR_ENABLED=True)
+    def test_paid_simulation_cannot_report_refusal_on_replay(self):
+        self.add()
+        self.client.post(reverse('checkout'), self.checkout_data('test'))
+        order = Order.objects.get()
+        url = reverse('simulate_payment', args=[order.pk])
+        self.client.post(url, {'result': 'success'}, follow=True)
+        response = self.client.post(url, {'result': 'failure'}, follow=True)
+        self.assertNotContains(response, 'Plata de test a fost refuzată')
+        self.assertContains(response, 'Plata de test a fost confirmată.')
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, Order.Status.TEST_PAID)
+
     @override_settings(SHIPPING_FEE_RON=Decimal('19.90'))
     def test_cod_order_and_price_from_database(self):
         self.add(2)
