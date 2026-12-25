@@ -25,13 +25,17 @@ class PublicationImportTests(TestCase):
     def test_reimport_does_not_republish_renamed_drafts(self):
         with_doi = Article.objects.exclude(doi='').first()
         without_doi = Article.objects.filter(doi='').first()
+        old_urls = [article.get_absolute_url() for article in (with_doi, without_doi)]
         for article in (with_doi, without_doi):
-            article.slug += '-draft'
+            article.slug = f'renamed-draft-{article.pk}'
             article.published = False
             article.save()
         out = StringIO()
         call_command('import_stanciu_articles', stdout=out)
         self.assertEqual(Article.objects.count(), 9)
+        self.assertIn('Posibil duplicat', out.getvalue())
+        for url in old_urls:
+            self.assertEqual(self.client.get(url).status_code, 404)
         for article in (with_doi, without_doi):
             article.refresh_from_db()
             self.assertFalse(article.published)
